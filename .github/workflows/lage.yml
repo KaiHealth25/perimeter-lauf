@@ -1,7 +1,7 @@
 # Huelle fuer den Lagelauf von Perimeter. Die Arbeit steht im privaten Code
 # (lauf/lage.sh), dieser Ablauf holt ihn nur und ruft ihn auf. Er liegt in
 # diesem oeffentlichen Repo, weil GitHub hier keine Minuten zaehlt.
-# Zustand und Protokoll sind verschlossen.
+# Zustand und Protokoll liegen verschlossen beim eigenen Dienst (tools/api).
 name: Lage
 
 on:
@@ -16,7 +16,7 @@ on:
         default: main
 
 permissions:
-  contents: write
+  contents: read
   issues: write
 
 concurrency:
@@ -51,12 +51,3 @@ jobs:
           LAUF_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EREIGNIS: ${{ github.event_name }}
         run: bash lauf/lage.sh
-
-      - name: Protokoll
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: protokoll
-          path: protokoll.bin
-          retention-days: 14
-          if-no-files-found: ignore

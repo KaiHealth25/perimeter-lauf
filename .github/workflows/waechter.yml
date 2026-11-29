@@ -1,0 +1,30 @@
+# Fragt stuendlich, ob die Daten frisch sind, und oeffnet sonst ein Issue (Mail).
+# Unabhaengig davon, wo der Lauf rechnet.
+name: Waechter
+
+on:
+  schedule:
+    - cron: "20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  fragen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          offen() { gh issue list -R "$REPO" --state open --search "in:title \"$1\"" --json number --jq '.[0].number // empty'; }
+          auf() { [ -n "$(offen "$1")" ] || gh issue create -R "$REPO" --title "$1" --body "$2"; }
+          zu() { n=$(offen "$1"); [ -z "$n" ] || gh issue close -R "$REPO" "$n" --comment "Wieder in Ordnung."; }
+          s=$(curl -sS --retry 4 --retry-delay 20 --retry-all-errors https://schneeeule-api.perimeter-a8e969.workers.dev/v1/status || echo '{}')
+          echo "$s"
+          if [ "$(echo "$s" | jq -r .ok)" = true ]; then zu "Daten veraltet"; else
+            auf "Daten veraltet" "Seit ueber 150 Minuten kam kein Lauf durch, oder der Dienst antwortet nicht: $s. Protokoll: python3 tools/kiste.py protokoll"; fi
+          if [ "$(echo "$s" | jq -r .ai_fallback)" = true ]; then
+            auf "KI: Ersatz im Einsatz" "Im letzten Lauf sprang ein anderer Anbieter ein. Die App laeuft weiter."; fi

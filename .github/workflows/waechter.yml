@@ -27,4 +27,8 @@ jobs:
           if [ "$(echo "$s" | jq -r .ok)" = true ]; then zu "Daten veraltet"; else
             auf "Daten veraltet" "Seit ueber 150 Minuten kam kein Lauf durch, oder der Dienst antwortet nicht: $s. Protokoll: python3 tools/kiste.py protokoll"; fi
           if [ "$(echo "$s" | jq -r .ai_fallback)" = true ]; then
-            auf "KI: Ersatz im Einsatz" "Im letzten Lauf sprang ein anderer Anbieter ein. Die App laeuft weiter."; fi
+            auf "KI: Ersatz im Einsatz" "Im letzten Lauf sprang ein anderer Anbieter ein. Die App laeuft weiter."
+          elif [ "$(echo "$s" | jq -r .ai_fallback)" = false ]; then zu "KI: Ersatz im Einsatz"; fi
+          h=$(echo "$s" | jq -r '(.problems // []) | join(", ")')
+          if [ -n "$h" ]; then auf "Im Lauf hakt etwas" "Der letzte Lauf kam durch, aber es hakt bei: $h. Protokoll: python3 tools/kiste.py protokoll"
+          elif [ "$(echo "$s" | jq -r .ok)" = true ]; then zu "Im Lauf hakt etwas"; fi

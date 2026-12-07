@@ -1,0 +1,46 @@
+# Holt Kanadas Reisehinweise in den Vorrat der Kiste (Runde 263). Kanada nimmt
+# seit dem 06.12.2026 keine Verbindung aus dem Container bei Cloudflare an, von
+# GitHub aus schon. Laeuft vor dem Lagelauf (04:15, 16:15 UTC); der nimmt den
+# Vorrat, wenn Kanada ihm nicht antwortet. Keine KI, keine Kosten.
+name: Quellen
+
+on:
+  schedule:
+    - cron: "48 3,15 * * *"
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Stand des Codes, sonst main
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quellen
+  cancel-in-progress: false
+
+jobs:
+  kanada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: KaiHealth25/perimeter
+          ref: ${{ inputs.ref || 'main' }}
+          ssh-key: ${{ secrets.CODE_KEY }}
+          persist-credentials: false
+          sparse-checkout: tools
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Kanada in den Vorrat
+        env:
+          ZUSTAND_SCHLUESSEL: ${{ secrets.ZUSTAND_SCHLUESSEL }}
+        run: |
+          pip install --quiet "cryptography>=43"
+          python3 tools/quellen_vorrat.py
